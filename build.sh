@@ -30,6 +30,7 @@ swift "$ROOT_DIR/Tools/GenerateIcon.swift" "$STAGE/icons"
 
 echo "→ [3/5] Compiling the editor and command line helper..."
 SWIFT_FLAGS=(
+  -Xcxx -mcpu=apple-m1
   --disable-index-store
   --scratch-path "$ROOT_DIR/.build/bundle"
   --cache-path "$ROOT_DIR/.build/package-cache"

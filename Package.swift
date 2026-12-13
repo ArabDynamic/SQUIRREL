@@ -20,7 +20,7 @@ let package = Package(
             cxxSettings: [
                 .headerSearchPath("include"),
                 .headerSearchPath("../RustCore/include"),
-                .unsafeFlags(["-O3", "-mcpu=apple-m1"])
+                .unsafeFlags(["-O3"])
             ],
             linkerSettings: [
                 .linkedFramework("Foundation")

@@ -1,6 +1,8 @@
 #include "SquirrelEngine.h"
 
+#if defined(__ARM_NEON)
 #include <arm_neon.h>
+#endif
 #include <fcntl.h>
 #include <copyfile.h>
 #include <cerrno>
@@ -32,6 +34,7 @@ inline uint8_t ascii_lower(uint8_t c) {
     return (c >= 'A' && c <= 'Z') ? static_cast<uint8_t>(c + 32) : c;
 }
 
+#if defined(__ARM_NEON)
 // NEON 128-bit horizontal sum of uint8 lanes
 inline uint32_t neon_hsum_u8(uint8x16_t v) {
     uint16x8_t p1 = vpaddlq_u8(v);
@@ -39,6 +42,7 @@ inline uint32_t neon_hsum_u8(uint8x16_t v) {
     uint64x2_t p3 = vpaddlq_u32(p2);
     return static_cast<uint32_t>(vgetq_lane_u64(p3, 0) + vgetq_lane_u64(p3, 1));
 }
+#endif
 
 // Convert UTF-16 LE or BE to UTF-8 cleanly
 std::string decode_utf16_to_utf8(const uint8_t* data, size_t len, bool big_endian) {
@@ -81,6 +85,7 @@ std::string decode_utf16_to_utf8(const uint8_t* data, size_t len, bool big_endia
 
 bool is_valid_utf8(const uint8_t* s, size_t len) {
     size_t i = 0;
+#if defined(__ARM_NEON)
     const uint8x16_t hi_mask = vdupq_n_u8(0x80);
     while (i + 16 <= len) {
         uint8x16_t chunk = vld1q_u8(s + i);
@@ -91,6 +96,7 @@ bool is_valid_utf8(const uint8_t* s, size_t len) {
         }
         break;
     }
+#endif
     while (i < len) {
         uint8_t c = s[i];
         if (c < 0x80) {
@@ -189,17 +195,18 @@ SquirrelTextMetrics sq_cpp_neon_analyze_utf8(const uint8_t* utf8_ptr, size_t utf
         return m;
     }
 
+    size_t i = 0;
+    uint64_t newlines = 0;
+    uint64_t crs = 0;
+    uint64_t continuations = 0;
+
+#if defined(__ARM_NEON)
     // ARM64 NEON 128-bit parallel scan for '\n' and UTF-8 continuation bytes (0b10xxxxxx)
     const uint8x16_t v_nl       = vdupq_n_u8('\n');
     const uint8x16_t v_cr       = vdupq_n_u8('\r');
     const uint8x16_t v_cont_msk = vdupq_n_u8(0xC0);
     const uint8x16_t v_cont_val = vdupq_n_u8(0x80);
     const uint8x16_t v_one      = vdupq_n_u8(1);
-
-    size_t i = 0;
-    uint64_t newlines = 0;
-    uint64_t crs = 0;
-    uint64_t continuations = 0;
 
     while (i + 16 <= utf8_len) {
         uint8x16_t chunk = vld1q_u8(utf8_ptr + i);
@@ -212,6 +219,7 @@ SquirrelTextMetrics sq_cpp_neon_analyze_utf8(const uint8_t* utf8_ptr, size_t utf
         continuations += neon_hsum_u8(is_cont);
         i += 16;
     }
+#endif
 
     for (; i < utf8_len; ++i) {
         uint8_t b = utf8_ptr[i];
@@ -503,6 +511,9 @@ size_t sq_cpp_neon_search_utf16(
         }
     };
 
+    size_t i = 0;
+    const size_t limit = haystack_len - needle_len;
+#if defined(__ARM_NEON)
     const uint8_t first_lo = case_insensitive ? ascii_lower(needle_utf8[0]) : needle_utf8[0];
     const uint8_t first_hi = (case_insensitive && first_lo >= 'a' && first_lo <= 'z')
         ? static_cast<uint8_t>(first_lo - 32)
@@ -510,9 +521,6 @@ size_t sq_cpp_neon_search_utf16(
 
     const uint8x16_t v_lo = vdupq_n_u8(first_lo);
     const uint8x16_t v_hi = vdupq_n_u8(first_hi);
-
-    size_t i = 0;
-    const size_t limit = haystack_len - needle_len;
 
     while (i + 16 <= limit && found < max_matches) {
         uint8x16_t block = vld1q_u8(haystack_utf8 + i);
@@ -549,6 +557,7 @@ size_t sq_cpp_neon_search_utf16(
         i += 16;
     }
 
+#endif
     for (; i <= limit && found < max_matches; ++i) {
         bool match = true;
         for (size_t j = 0; j < needle_len; ++j) {
