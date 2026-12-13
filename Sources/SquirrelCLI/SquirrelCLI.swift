@@ -14,7 +14,7 @@ struct SquirrelCLIMain {
     private static func printHelp() {
         print(
             """
-            SQUIRREL 1.0.0 beta — Arabic and English text and code editor
+            SQUIRREL 1.0.0 beta 2 — Arabic and English text and code editor
             Native macOS editor • AppKit, SwiftUI and ARM64 NEON
 
             Usage:

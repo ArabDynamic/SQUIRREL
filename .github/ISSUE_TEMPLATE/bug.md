@@ -1,26 +1,25 @@
 ---
-name: Bug report · بلاغ عن مشكلة
-about: Describe a reproducible problem · صف مشكلة يمكن تكرارها
+name: Bug report
+about: Describe a reproducible problem
 title: ""
 labels: bug
 ---
 
-**What happened? · ماذا حدث؟**
+**What happened?**
 
-**Steps to reproduce · خطوات التكرار**
+**Steps to reproduce**
 
 1.
 2.
 3.
 
-**Expected result · النتيجة المتوقّعة**
+**Expected result**
 
-**Environment · بيئة التشغيل**
+**Environment**
 
-- SQUIRREL version / إصدار التطبيق
-- macOS and chip / النظام والمعالج
-- File type, size and encoding / نوع الملف وحجمه وترميزه
-- Interface language and text direction / لغة الواجهة واتجاه النص
+- SQUIRREL version
+- macOS and chip
+- File type, size and encoding
+- Interface language and text direction
 
 Use made-up content. Remove personal paths and sensitive text from images and logs.
-احذف المعلومات الشخصية والمسارات والنصوص الحساسة من الصور والسجلات.

@@ -510,6 +510,7 @@ private func executeFullVisualAuditAndSelfTest() -> Never {
     popoverSnapshot("about", AboutSquirrelPopoverView(state: ws))
     ws.uiLanguage = .en
     ws.theme = .purePaper
+    popoverSnapshot("light-about", AboutSquirrelPopoverView(state: ws))
     popoverSnapshot("light-search", SearchPopoverView(state: ws))
     popoverSnapshot("light-settings", DeveloperSettingsPopoverView(state: ws))
     defaults.removePersistentDomain(forName: suite)

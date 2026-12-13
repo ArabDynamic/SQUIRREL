@@ -1,8 +1,8 @@
-## Change · التغيير
+## Change
 
 Describe the problem and the result. Link the relevant issue if available.
 
-## Verification · التحقق
+## Verification
 
 - [ ] Added or updated tests where applicable.
 - [ ] Ran the relevant checks from [CONTRIBUTING.md](https://github.com/ArabDynamic/SQUIRREL/blob/main/CONTRIBUTING.md).

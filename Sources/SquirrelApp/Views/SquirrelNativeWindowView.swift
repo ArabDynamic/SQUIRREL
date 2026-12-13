@@ -247,13 +247,13 @@ private final class SquirrelNativeIconButton: NSButton {
     }
 }
 
-private final class SquirrelTabPillView: NSView {
+final class SquirrelTabPillView: NSView {
     let tabID: UUID
     let onSelect: (UUID) -> Void
     let onClose: (UUID) -> Void
 
     private let titleLabel = NSTextField(labelWithString: "")
-    private let closeButton = NSButton(frame: .zero)
+    let closeButton = NSButton(frame: .zero)
     private let dirtyDot = NSView(frame: .zero)
 
     init(
@@ -313,24 +313,25 @@ private final class SquirrelTabPillView: NSView {
             closeButton.image = xImg
             closeButton.contentTintColor = fg.withAlphaComponent(0.58)
         }
+        closeButton.imagePosition = .imageOnly
         closeButton.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            closeButton.widthAnchor.constraint(equalToConstant: 13),
-            closeButton.heightAnchor.constraint(equalToConstant: 13),
-        ])
 
-        let stack = NSStackView(
-            views: tab.isDirty ? [dirtyDot, titleLabel, closeButton] : [titleLabel, closeButton])
-        stack.orientation = .horizontal
-        stack.alignment = .centerY
-        stack.spacing = 5
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(stack)
-
+        // Keep a fixed hit area at the physical right edge, even for RTL filenames.
+        addSubview(dirtyDot)
+        addSubview(titleLabel)
+        addSubview(closeButton)
+        titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        titleLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -5),
-            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+            dirtyDot.leftAnchor.constraint(equalTo: leftAnchor, constant: 8),
+            dirtyDot.centerYAnchor.constraint(equalTo: centerYAnchor),
+            titleLabel.leftAnchor.constraint(equalTo: leftAnchor, constant: tab.isDirty ? 18 : 8),
+            titleLabel.rightAnchor.constraint(equalTo: closeButton.leftAnchor, constant: -3),
+            titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
+            closeButton.rightAnchor.constraint(equalTo: rightAnchor, constant: -3),
+            closeButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            closeButton.widthAnchor.constraint(equalToConstant: 20),
+            closeButton.heightAnchor.constraint(equalToConstant: 20),
         ])
     }
 

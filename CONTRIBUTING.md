@@ -1,6 +1,4 @@
-# Contributing · المساهمة
-
-<p dir="rtl">نرحّب بالملاحظات والتعديلات بالعربية والإنجليزية. أرفق مثالًا صغيرًا لا يحتوي على بيانات شخصية، واذكر إصدار النظام والتطبيق واتجاه الكتابة وترميز الملف. عند تعديل المحرّر اختبر النص العربي والإنجليزي في المظهرين الفاتح والداكن، وأضف اختبارًا يوضّح المشكلة.</p>
+# Contributing
 
 Use [Issues](https://github.com/ArabDynamic/SQUIRREL/issues/new/choose) for reproducible bugs or feature requests in Arabic or English. For a text layout issue, share a short synthetic sample, the expected caret position, the file encoding and the direction setting. Remove private paths and document contents from screenshots.
 
@@ -24,3 +22,9 @@ SQUIRREL_SCREENSHOTS="$PWD/docs/images" swift test -c release --filter Documenta
 ```
 
 For performance changes, include your Mac model, test inputs, settings and repeated results. See [Measurements](docs/PERFORMANCE.md). Keep releases, private keys, drafts and local configuration out of Git.
+
+## Optional maintainer shortcut
+
+On a checkout with push access, run `./Tools/sync.sh "Explain the change"` from the project root. The command tests a clean copy of the staged snapshot, commits it and pushes to `origin/main`. It requires Cargo and Swift 6. If nothing is staged, it stages tracked edits and deletions. Use `git add` to select a subset or include a new file. Untracked files are never added automatically.
+
+If local and remote history differ, review them before pushing. If a push fails after a successful commit, the commit stays local. This shortcut does not publish a downloadable release.

@@ -2,9 +2,8 @@
   <img src="Resources/SQUIRREL_Logo.png" alt="" width="108">
   <h1>SQUIRREL</h1>
   <strong>A native Mac editor for Arabic, English and code</strong>
-  <p dir="rtl">محرّر للنصوص العربية والإنجليزية والشيفرة على ماك</p>
-  <p><a href="README.ar.md"><strong>العربية</strong></a> &nbsp; · &nbsp; <a href="https://github.com/ArabDynamic/SQUIRREL/releases/download/v1.0.0-beta.1/SQUIRREL-1.0.0-macOS-arm64.zip"><strong>Download for Apple Silicon</strong></a> &nbsp; · &nbsp; <a href="https://github.com/ArabDynamic/SQUIRREL/releases">Releases</a> &nbsp; · &nbsp; <a href="LICENSE">MIT</a></p>
-  <p>macOS 14+ &nbsp; · &nbsp; Apple Silicon &nbsp; · &nbsp; 1.0.0 beta 1</p>
+  <p><a href="https://github.com/ArabDynamic/SQUIRREL/releases/download/v1.0.0-beta.2/SQUIRREL-1.0.0-beta.2-macOS-arm64.zip"><strong>Download for Apple Silicon</strong></a> &nbsp; · &nbsp; <a href="https://github.com/ArabDynamic/SQUIRREL/releases">Releases</a> &nbsp; · &nbsp; <a href="LICENSE">MIT</a></p>
+  <p>macOS 14+ &nbsp; · &nbsp; Apple Silicon &nbsp; · &nbsp; 1.0.0 beta 2</p>
 </div>
 
 Write a paragraph in Arabic, add an English heading, then switch to a Swift file. In a short text document, each paragraph can follow its own writing direction. In source files, line numbers return to the left and your Arabic strings stay intact.
@@ -13,7 +12,7 @@ Write a paragraph in Arabic, add an English heading, then switch to a Swift file
 
 ## Download and install
 
-1. On an **Apple Silicon Mac running macOS 14 or later**, download the [app ZIP](https://github.com/ArabDynamic/SQUIRREL/releases/download/v1.0.0-beta.1/SQUIRREL-1.0.0-macOS-arm64.zip) and [SHA256SUMS.txt](https://github.com/ArabDynamic/SQUIRREL/releases/download/v1.0.0-beta.1/SHA256SUMS.txt). The GitHub source archives contain code for building the app.
+1. On an **Apple Silicon Mac running macOS 14 or later**, download the [app ZIP](https://github.com/ArabDynamic/SQUIRREL/releases/download/v1.0.0-beta.2/SQUIRREL-1.0.0-beta.2-macOS-arm64.zip) and [SHA256SUMS.txt](https://github.com/ArabDynamic/SQUIRREL/releases/download/v1.0.0-beta.2/SHA256SUMS.txt). The GitHub source archives contain code for building the app.
 2. With both files in Downloads, check the ZIP in Terminal. Continue only if the result ends in `OK`.
 
    ```sh
@@ -27,13 +26,7 @@ Write a paragraph in Arabic, add an English heading, then switch to a Swift file
 
 ## Try both writing directions
 
-Click the globe in the toolbar to switch the interface language. Open a new tab and type the three lines below. Under automatic direction, the first and last paragraphs start on the right, and the middle one starts on the left.
-
-```text
-في المساء نرسم خريطة السماء.
-Vega and Altair are two stars in the Summer Triangle.
-نعود إلى الملاحظات العربية هنا.
-```
+Click the globe in the toolbar to change the interface language. In a new tab, write an Arabic paragraph, an English heading and another Arabic paragraph on separate lines. With automatic direction enabled, the Arabic paragraphs start on the right and the English heading starts on the left.
 
 ![Arabic interface in the light theme with the gutter on the right and English lines on the left](docs/images/arabic.png)
 
@@ -80,7 +73,7 @@ The script also creates a command-line helper. The downloaded app includes the s
 ```sh
 ./squirrel .
 ./squirrel --formats
-./squirrel --inspect README.ar.md
+./squirrel --inspect README.md
 ```
 
 ## Testing and feedback

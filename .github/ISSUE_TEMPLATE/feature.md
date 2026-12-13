@@ -1,12 +1,12 @@
 ---
-name: Feature request · اقتراح ميزة
-about: Describe a writing or editing task · صف المهمة التي ترغب بتسهيلها
+name: Feature request
+about: Describe a writing or editing task
 title: ""
 labels: enhancement
 ---
 
-**What are you trying to do? · ما الذي تريد إنجازه؟**
+**What are you trying to do?**
 
-**How would this work in the editor? · كيف تتصوّر استخدام الميزة؟**
+**How would this work in the editor?**
 
-**Small example · مثال مختصر**
+**Small example**

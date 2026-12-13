@@ -1,10 +1,8 @@
-# Editor measurements · قياسات المحرّر
+# Editor measurements
 
 **1.0.0 beta 1** · Apple M1 Pro · macOS 27.3 · Xcode 27.2 · arm64 release build with Rust, syntax coloring and autosave.
 
-<p dir="rtl">هذه قياسات على جهاز واحد. اختبرنا إدراج حرف في نهاية ملف نصي اصطناعي داخل محرّر خارج الشاشة. زمن الإدراج ينتهي عند عودة الدالة ولا يشمل اكتمال الرسم على الشاشة. يختلف الأداء مع النص العربي وطول السطر ونوع التخزين وحالة الجهاز.</p>
-
-| File · الحجم | Open, ms · الفتح | Median insertion, ms · وسيط الإدراج | Process footprint, MiB · الذاكرة |
+| File | Open, ms | Median insertion, ms | Process footprint, MiB |
 | --- | ---: | ---: | ---: |
 | 4 MiB | 18.54 / 17.42 / 18.09 | 0.79 / 0.75 / 0.84 | 55.33 / 59.28 / 57.91 |
 | 16 MiB | 52.85 / 54.60 / 55.54 | 0.78 / 0.80 / 0.79 | 128.74 / 131.08 / 130.88 |
@@ -13,13 +11,11 @@ Each column shows three runs in order. [EditorBenchmark.swift](../Sources/Squirr
 
 Open times include document loading and layout work, with recently written files that can benefit from filesystem caching. Insert times exclude the rest of the display pipeline. Memory is a process sample after editing, not peak usage. A long unbroken line, an extensive search or a different script can change these results. The separate [bilingual round-trip test](../Tests/SquirrelTests/RegressionTests.swift) checks correctness at the beginning, middle and end of a 65,536-line file with Arabic, English, emoji and CRLF endings.
 
-## Idle sampling · الخمول
+## Idle sampling
 
 In one separate run, process CPU over three seconds was **0.033%** with a visible empty window, **0.050%** with a 4 MiB file visible and **0.007%** with the window hidden. Process footprints were 22.89, 40.50 and 40.42 MiB respectively. The short samples cover process CPU only. They cannot establish battery life or GPU use.
 
-<p dir="rtl">قِيس وقت المعالج للعملية خلال ثلاث ثوانٍ في كل حالة. بقي الملف في الذاكرة عند إخفاء النافذة. هذه عينات قصيرة لا تقيس استهلاك البطارية أو معالج الرسوميات.</p>
-
-## Reproduce · إعادة القياس
+## Reproduce
 
 ```sh
 ./build.sh

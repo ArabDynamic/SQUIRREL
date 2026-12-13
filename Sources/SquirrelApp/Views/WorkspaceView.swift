@@ -234,30 +234,36 @@ public struct AboutSquirrelPopoverView: View {
                     .frame(width: 44, height: 44)
             }
 
-            VStack(spacing: 2) {
+            VStack(spacing: 5) {
                 Text("SQUIRREL")
                     .font(.system(size: 15, weight: .bold, design: .monospaced))
                     .tracking(1.0)
-                Text(
-                    state.tr(
-                        "Version 1.0.0 beta • Apple Silicon", "الإصدار التجريبي 1.0.0 • Apple Silicon")
-                )
-                .font(.system(size: 10.5))
-                .foregroundStyle(.secondary)
+                Text(state.tr("Native text and code editor", "محرّر نصوص وشيفرة لنظام ماك"))
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.secondary)
             }
 
-            Divider().opacity(0.22)
+            Divider()
 
-            Text(
-                state.tr(
-                    "A native editor for Arabic and English writing, source code and Markdown.",
-                    "محرر للنصوص العربية والإنجليزية والشيفرة البرمجية وملفات Markdown على أجهزة ماك."
-                )
-            )
-            .font(.system(size: 12.5))
-            .foregroundStyle(Color.primary.opacity(0.82))
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 8) {
+                HStack(spacing: 7) {
+                    Link("Arab Dynamic", destination: URL(string: "https://arabdynamic.com/")!)
+                    Text("·").foregroundStyle(.tertiary)
+                    Link("MIT License", destination: URL(string: "https://github.com/ArabDynamic/SQUIRREL/blob/main/LICENSE")!)
+                }
+                .font(.system(size: 12, weight: .medium))
+
+                HStack(spacing: 16) {
+                    Link(destination: URL(string: "https://github.com/ArabDynamic/SQUIRREL")!) {
+                        Label("GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
+                    }
+                    Link(destination: URL(string: "https://github.com/Binhanaa")!) {
+                        Text(verbatim: "@Binhanaa")
+                    }
+                }
+                .font(.system(size: 11.5, weight: .medium))
+            }
+            .environment(\.layoutDirection, .leftToRight)
         }
         .padding(16)
         .frame(width: 265)

@@ -7,6 +7,33 @@ import XCTest
 /// Test the real editor and optionally refresh the README images from isolated example files.
 final class DocumentationTests: XCTestCase {
     @MainActor
+    func testCloseButtonKeepsItsRightInset() throws {
+        _ = NSApplication.shared
+        for title in ["sky.json", "السماء.txt", String(repeating: "Long name ", count: 10)] {
+            for dirty in [false, true] {
+                var tab = EditorTabDocument(title: title)
+                tab.isDirty = dirty
+                var closed: UUID?
+                let pill = SquirrelTabPillView(
+                    tab: tab, isSelected: dirty, theme: .charcoalBlack, closeTooltip: "Close",
+                    onSelect: { _ in XCTFail("Close must not select the tab") },
+                    onClose: { closed = $0 })
+                pill.translatesAutoresizingMaskIntoConstraints = true
+                for width: CGFloat in [105, 144, 210] {
+                    pill.frame = NSRect(x: 0, y: 0, width: width, height: 26)
+                    pill.layoutSubtreeIfNeeded()
+                    let button = pill.closeButton.frame
+                    XCTAssertEqual(width - button.maxX, 3, accuracy: 0.5)
+                    XCTAssertEqual(button.midY, 13, accuracy: 0.5)
+                    XCTAssertEqual(button.width, 20, accuracy: 0.5)
+                }
+                pill.closeButton.performClick(nil)
+                XCTAssertEqual(closed, tab.id)
+            }
+        }
+    }
+
+    @MainActor
     func testBilingualWorkspace() throws {
         _ = NSApplication.shared
         let fm = FileManager.default
