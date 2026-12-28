@@ -9,6 +9,7 @@
 - Pasted and dropped text with CRLF or CR line endings is converted to the document's line endings.
 - The window returns to its last position and size, and a Window menu adds Minimize, Zoom and Show Window.
 - The interface starts in Arabic on a Mac set to Arabic.
+- Settings, Find, Font Size and About open next to their buttons. On macOS 26 they opened up to 190 points away.
 - Files of 100 MB or more ask before opening.
 - PowerShell and AppleScript files are recognized as scripts, and SQL keywords are colored in lower case too.
 - Language detection and syntax colors have one implementation, in Rust, and the tests now run against it. Building from source needs a Rust toolchain. The unused Metal, minimap and text buffer code is removed.
