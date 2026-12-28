@@ -8,7 +8,6 @@ let package = Package(
     ],
     products: [
         .library(name: "SquirrelCppEngine", targets: ["SquirrelCppEngine"]),
-        .library(name: "SquirrelMetal", targets: ["SquirrelMetal"]),
         .executable(name: "SquirrelStudioApp", targets: ["SquirrelApp"]),
         .executable(name: "squirrel", targets: ["SquirrelCLI"])
     ],
@@ -19,31 +18,15 @@ let package = Package(
             publicHeadersPath: "include",
             cxxSettings: [
                 .headerSearchPath("include"),
-                .headerSearchPath("../RustCore/include"),
                 .unsafeFlags(["-O3"])
             ],
             linkerSettings: [
                 .linkedFramework("Foundation")
             ]
         ),
-        .target(
-            name: "SquirrelMetal",
-            dependencies: ["SquirrelCppEngine"],
-            path: "Sources/SquirrelMetal",
-            exclude: ["Shaders/SquirrelShaders.metal"],
-            swiftSettings: [
-                .swiftLanguageMode(.v5)
-            ],
-            linkerSettings: [
-                .linkedFramework("Metal"),
-                .linkedFramework("MetalKit"),
-                .linkedFramework("QuartzCore"),
-                .linkedFramework("AppKit")
-            ]
-        ),
         .executableTarget(
             name: "SquirrelApp",
-            dependencies: ["SquirrelCppEngine", "SquirrelMetal"],
+            dependencies: ["SquirrelCppEngine"],
             path: "Sources/SquirrelApp",
             swiftSettings: [
                 .swiftLanguageMode(.v5)
@@ -51,8 +34,6 @@ let package = Package(
             linkerSettings: [
                 .linkedFramework("SwiftUI"),
                 .linkedFramework("AppKit"),
-                .linkedFramework("Metal"),
-                .linkedFramework("MetalKit"),
                 .linkedFramework("UniformTypeIdentifiers")
             ]
         ),

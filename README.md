@@ -64,7 +64,7 @@ Files of 100 MB or more open only after you confirm.
 
 ## Build from source
 
-Use Xcode with Swift 6 and the macOS SDK on Apple Silicon. Cargo is optional. With a working Rust toolchain, the build uses the locked local Rust crate. Otherwise it uses the C++ implementation.
+Use Xcode with Swift 6 and the macOS SDK on Apple Silicon, and a Rust toolchain from [rustup.rs](https://rustup.rs). The build compiles the local Rust crate, which has no dependencies to download.
 
 ```sh
 git clone https://github.com/ArabDynamic/SQUIRREL.git

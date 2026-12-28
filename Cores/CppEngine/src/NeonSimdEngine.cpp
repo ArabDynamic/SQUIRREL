@@ -152,13 +152,6 @@ std::string format_hex_preview(const uint8_t* bytes, size_t len) {
     return out;
 }
 
-uint32_t pack_rgba(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
-    return static_cast<uint32_t>(r)
-        | (static_cast<uint32_t>(g) << 8)
-        | (static_cast<uint32_t>(b) << 16)
-        | (static_cast<uint32_t>(a) << 24);
-}
-
 } // namespace
 
 extern "C" {
@@ -581,105 +574,6 @@ size_t sq_cpp_neon_search_utf16(
     }
 
     return found;
-}
-
-size_t sq_cpp_pack_metal_minimap(
-    const uint8_t* utf8_ptr,
-    size_t utf8_len,
-    uint8_t grammar_family,
-    bool dark_mode,
-    uint32_t active_line_zero_based,
-    const uint8_t* search_needle,
-    size_t search_needle_len,
-    SquirrelMinimapInstance* out_instances,
-    size_t max_instances
-) {
-    if (!out_instances || max_instances == 0) return 0;
-    if (!utf8_ptr || utf8_len == 0) {
-        out_instances[0] = SquirrelMinimapInstance{0.0f, 0.1f, pack_rgba(120, 130, 145, 90), 2u};
-        return 1;
-    }
-
-    size_t count = 0;
-    size_t pos = 0;
-    uint32_t line_idx = 0;
-
-    while (pos < utf8_len && count < max_instances) {
-        size_t line_start = pos;
-        while (pos < utf8_len && utf8_ptr[pos] != '\n') {
-            pos++;
-        }
-        size_t line_end = pos;
-        if (pos < utf8_len && utf8_ptr[pos] == '\n') {
-            pos++;
-        }
-
-        size_t indent = 0;
-        size_t cur = line_start;
-        while (cur < line_end && (utf8_ptr[cur] == ' ' || utf8_ptr[cur] == '\t')) {
-            indent += (utf8_ptr[cur] == '\t') ? 4 : 1;
-            cur++;
-        }
-
-        const size_t content_len = (line_end > cur) ? (line_end - cur) : 0;
-        const float indent_norm = std::min(1.0f, static_cast<float>(indent) / 48.0f);
-        const float length_norm = std::min(1.0f, static_cast<float>(content_len) / 96.0f);
-
-        // Determine syntax tint of the line in O(1) from leading token
-        uint32_t color = dark_mode ? pack_rgba(165, 175, 192, 165) : pack_rgba(85, 95, 112, 165);
-        if (content_len > 0) {
-            uint8_t c0 = utf8_ptr[cur];
-            uint8_t c1 = (cur + 1 < line_end) ? utf8_ptr[cur + 1] : 0;
-            if ((c0 == '/' && (c1 == '/' || c1 == '*')) || ((grammar_family == 4 || grammar_family == 8) && c0 == '#')) {
-                color = dark_mode ? pack_rgba(106, 153, 85, 180) : pack_rgba(65, 130, 60, 180);
-            } else if (c0 == '#' && grammar_family == 9) {
-                color = dark_mode ? pack_rgba(255, 166, 87, 230) : pack_rgba(205, 95, 25, 225);
-            } else if (c0 == '#' || c0 == '@') {
-                color = dark_mode ? pack_rgba(210, 168, 255, 210) : pack_rgba(130, 80, 223, 210);
-            } else if (c0 == '<') {
-                color = dark_mode ? pack_rgba(126, 231, 135, 200) : pack_rgba(22, 125, 75, 200);
-            } else if (c0 == '"' || c0 == '\'') {
-                color = dark_mode ? pack_rgba(165, 214, 255, 200) : pack_rgba(15, 98, 185, 200);
-            } else if (std::isalpha(c0)) {
-                // Keyword / declaration cue (func, fn, struct, class, import, pub, def, let, const)
-                if ((content_len >= 4 && (std::memcmp(utf8_ptr + cur, "func", 4) == 0 || std::memcmp(utf8_ptr + cur, "enum", 4) == 0)) ||
-                    (content_len >= 3 && (std::memcmp(utf8_ptr + cur, "pub", 3) == 0 || std::memcmp(utf8_ptr + cur, "def", 3) == 0 || std::memcmp(utf8_ptr + cur, "let", 3) == 0 || std::memcmp(utf8_ptr + cur, "var", 3) == 0)) ||
-                    (content_len >= 5 && (std::memcmp(utf8_ptr + cur, "class", 5) == 0 || std::memcmp(utf8_ptr + cur, "const", 5) == 0)) ||
-                    (content_len >= 6 && (std::memcmp(utf8_ptr + cur, "struct", 6) == 0 || std::memcmp(utf8_ptr + cur, "import", 6) == 0)) ||
-                    (content_len >= 2 && std::memcmp(utf8_ptr + cur, "fn", 2) == 0)) {
-                    color = dark_mode ? pack_rgba(255, 123, 114, 225) : pack_rgba(207, 34, 46, 220);
-                }
-            }
-        } else {
-            color = pack_rgba(0, 0, 0, 0);
-        }
-
-        uint32_t flags = 0;
-        if (line_idx == active_line_zero_based) {
-            flags |= 2u;
-        }
-        if (search_needle && search_needle_len > 0 && (line_end - line_start) >= search_needle_len) {
-            const size_t len_line = line_end - line_start;
-            for (size_t s = 0; s + search_needle_len <= len_line; ++s) {
-                bool ok = true;
-                for (size_t j = 0; j < search_needle_len; ++j) {
-                    if (ascii_lower(utf8_ptr[line_start + s + j]) != ascii_lower(search_needle[j])) {
-                        ok = false;
-                        break;
-                    }
-                }
-                if (ok) {
-                    flags |= 1u;
-                    break;
-                }
-            }
-        }
-
-        out_instances[count++] = SquirrelMinimapInstance{indent_norm, length_norm, color, flags};
-        line_idx++;
-    }
-
-    return count;
 }
 
 } // extern "C"

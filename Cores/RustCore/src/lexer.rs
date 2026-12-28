@@ -80,14 +80,15 @@ fn is_keyword(word: &[u8], grammar: u8) -> bool {
                 | b"return" | b"break" | b"continue" | b"async" | b"await" | b"try" | b"catch"
                 | b"finally" | b"throw" | b"new" | b"this" | b"true" | b"false" | b"null" | b"undefined"
         ),
-        10 => matches!(
-            word,
-            b"SELECT" | b"FROM" | b"WHERE" | b"INSERT" | b"INTO" | b"UPDATE" | b"DELETE" | b"CREATE"
-                | b"TABLE" | b"INDEX" | b"VIEW" | b"DROP" | b"ALTER" | b"JOIN" | b"LEFT" | b"RIGHT"
-                | b"INNER" | b"ON" | b"GROUP" | b"BY" | b"ORDER" | b"LIMIT" | b"AS" | b"AND" | b"OR"
-                | b"NOT" | b"NULL" | b"PRIMARY" | b"KEY" | b"select" | b"from" | b"where" | b"join"
-                | b"type" | b"query" | b"mutation" | b"message" | b"service" | b"rpc"
-        ),
+        // SQL keywords are written in either case.
+        10 => [
+            "SELECT", "FROM", "WHERE", "INSERT", "INTO", "UPDATE", "DELETE", "CREATE", "TABLE", "INDEX",
+            "VIEW", "DROP", "ALTER", "JOIN", "LEFT", "RIGHT", "INNER", "ON", "GROUP", "BY", "ORDER",
+            "LIMIT", "AS", "AND", "OR", "NOT", "NULL", "PRIMARY", "KEY", "type", "query", "mutation",
+            "message", "service", "rpc",
+        ]
+        .iter()
+        .any(|keyword| word.eq_ignore_ascii_case(keyword.as_bytes())),
         _ => matches!(
             word,
             b"if" | b"else" | b"switch" | b"case" | b"default" | b"for" | b"while" | b"do"
@@ -383,6 +384,14 @@ mod tests {
         assert_eq!(lex_slice_to_utf16(source.as_bytes(), 9, &mut output), 1);
         assert_eq!(output[0].start, prefix.encode_utf16().count() as u32);
         assert_eq!(output[0].kind, TOK_STRING);
+    }
+
+    #[test]
+    fn sql_keywords_match_in_any_case() {
+        let mut output = [EMPTY; 8];
+        assert_eq!(lex_slice_to_utf16(b"insert Into t", 10, &mut output), 2);
+        assert_eq!((output[0].start, output[0].length, output[0].kind), (0, 6, TOK_KEYWORD));
+        assert_eq!((output[1].start, output[1].length, output[1].kind), (7, 4, TOK_KEYWORD));
     }
 
     #[test]

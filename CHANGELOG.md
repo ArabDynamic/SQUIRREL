@@ -10,6 +10,8 @@
 - The window returns to its last position and size, and a Window menu adds Minimize, Zoom and Show Window.
 - The interface starts in Arabic on a Mac set to Arabic.
 - Files of 100 MB or more ask before opening.
+- PowerShell and AppleScript files are recognized as scripts, and SQL keywords are colored in lower case too.
+- Language detection and syntax colors have one implementation, in Rust, and the tests now run against it. Building from source needs a Rust toolchain. The unused Metal, minimap and text buffer code is removed.
 
 ## 1.0.0 beta 2
 

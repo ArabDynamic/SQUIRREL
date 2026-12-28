@@ -55,8 +55,6 @@ typedef struct SquirrelLanguageSpec {
     uint8_t  tab_width;
 } SquirrelLanguageSpec;
 
-typedef struct SquirrelRopeHandle SquirrelRopeHandle;
-
 SquirrelLanguageSpec sq_rust_detect_language(
     const char* file_path_utf8,
     const uint8_t* sample_bytes,
@@ -81,13 +79,6 @@ size_t sq_rust_lex_utf8_to_utf16_spans(
     SquirrelTokenSpan* out_spans,
     size_t max_spans
 );
-
-SquirrelRopeHandle* sq_rust_rope_create(const uint8_t* initial_utf8, size_t len);
-void sq_rust_rope_destroy(SquirrelRopeHandle* handle);
-size_t sq_rust_rope_byte_len(const SquirrelRopeHandle* handle);
-size_t sq_rust_rope_line_count(const SquirrelRopeHandle* handle);
-bool sq_rust_rope_insert(SquirrelRopeHandle* handle, size_t byte_offset, const uint8_t* utf8_ptr, size_t len);
-bool sq_rust_rope_delete(SquirrelRopeHandle* handle, size_t byte_offset, size_t byte_len);
 
 #ifdef __cplusplus
 }

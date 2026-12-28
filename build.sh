@@ -15,15 +15,14 @@ OUTPUT_DIR="${SQUIRREL_OUTPUT_DIR:-$ROOT_DIR}"
 mkdir -p "$OUTPUT_DIR" "$ROOT_DIR/.build"
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
-RUST_FLAGS=()
-if command -v cargo >/dev/null 2>&1 && cargo --version >/dev/null 2>&1; then
-  echo "→ [1/5] Compiling Pure Rust Core staticlib (aarch64-apple-darwin)..."
-  (cd "$ROOT_DIR/Cores/RustCore" && cargo build --locked --offline --release --target-dir "$ROOT_DIR/Cores/RustCore/target")
-  RUST_LIB_DIR="$ROOT_DIR/Cores/RustCore/target/release"
-  RUST_FLAGS=(-Xcxx -DSQUIRREL_LINKED_RUST_STATICLIB=1 -Xlinker "-L$RUST_LIB_DIR" -Xlinker -lsquirrel_rust_core)
-else
-  echo "→ [1/5] Cargo unavailable. Using the C++20 implementation."
+if ! command -v cargo >/dev/null 2>&1 || ! cargo --version >/dev/null 2>&1; then
+  echo "SQUIRREL needs a Rust toolchain for language detection and syntax colors. Install it from https://rustup.rs" >&2
+  exit 1
 fi
+echo "→ [1/5] Compiling the Rust core (aarch64-apple-darwin)..."
+(cd "$ROOT_DIR/Cores/RustCore" && cargo build --locked --offline --release --target-dir "$ROOT_DIR/Cores/RustCore/target")
+RUST_LIB_DIR="$ROOT_DIR/Cores/RustCore/target/release"
+RUST_FLAGS=(-Xcxx -DSQUIRREL_LINKED_RUST_STATICLIB=1 -Xlinker "-L$RUST_LIB_DIR" -Xlinker -lsquirrel_rust_core)
 
 echo "→ [2/5] Rendering Official SQUIRREL Dot-Matrix App Icon (SQUIRREL.icns)..."
 STAGE="$(mktemp -d "$ROOT_DIR/.build/package.XXXXXXXX")"
@@ -38,7 +37,7 @@ SWIFT_FLAGS=(
   --cache-path "$ROOT_DIR/.build/package-cache"
   -c release
 )
-swift build "${SWIFT_FLAGS[@]}" "${RUST_FLAGS[@]+"${RUST_FLAGS[@]}"}"
+swift build "${SWIFT_FLAGS[@]}" "${RUST_FLAGS[@]}"
 
 echo "→ [4/5] Packaging SQUIRREL.app..."
 APP_DIR="$STAGE/SQUIRREL.app"
@@ -56,8 +55,6 @@ cp "$STAGE/icons/SQUIRREL.icns" "$APP_DIR/Contents/Resources/SQUIRREL.icns"
 cp "$STAGE/icons/SQUIRREL_Logo.png" "$APP_DIR/Contents/Resources/SQUIRREL_Logo.png"
 cp "$STAGE/icons/SQUIRREL_HeaderLogo.png" "$APP_DIR/Contents/Resources/SQUIRREL_HeaderLogo.png"
 cp "$ROOT_DIR/LICENSE" "$APP_DIR/Contents/Resources/LICENSE"
-mkdir -p "$APP_DIR/Contents/Resources/Shaders"
-cp "$ROOT_DIR/Sources/SquirrelMetal/Shaders/SquirrelShaders.metal" "$APP_DIR/Contents/Resources/Shaders/SquirrelShaders.metal"
 
 cat << 'PLIST' > "$APP_DIR/Contents/Info.plist"
 <?xml version="1.0" encoding="UTF-8"?>

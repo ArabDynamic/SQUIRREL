@@ -122,6 +122,8 @@ final class EditingTests: XCTestCase {
         XCTAssertEqual(try style("Untitled.txt", "py"), SquirrelCommentStyle(open: "#", close: nil))
         XCTAssertEqual(try style("query.sql", "sql"), SquirrelCommentStyle(open: "--", close: nil))
         XCTAssertEqual(try style("page.html", "html"), SquirrelCommentStyle(open: "<!--", close: "-->"))
+        XCTAssertEqual(try style("run.ps1", "ps1"), SquirrelCommentStyle(open: "#", close: nil))
+        XCTAssertEqual(try style("menu.applescript", "applescript"), SquirrelCommentStyle(open: "--", close: nil))
         XCTAssertNil(try style("data.json", "json"))
         XCTAssertNil(try style("notes.txt", "txt"))
 
