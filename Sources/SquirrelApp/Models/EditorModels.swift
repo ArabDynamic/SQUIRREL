@@ -19,6 +19,15 @@ public enum AppUILanguage: String, CaseIterable, Identifiable {
     public func tr(_ english: String, _ arabic: String) -> String {
         self == .en ? english : arabic
     }
+
+    /// The language of a first launch follows the Mac.
+    public static var systemDefault: AppUILanguage {
+        language(forPreferred: Locale.preferredLanguages)
+    }
+
+    static func language(forPreferred identifiers: [String]) -> AppUILanguage {
+        (identifiers.first ?? "en").lowercased().hasPrefix("ar") ? .ar : .en
+    }
 }
 
 // MARK: - 10 Professional Developer & Writer Themes (Default: Charcoal Black)

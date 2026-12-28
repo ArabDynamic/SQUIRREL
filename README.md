@@ -40,15 +40,20 @@ Click the globe in the toolbar to change the interface language. In a new tab, w
 | Shortcut | Action |
 | --- | --- |
 | ⌘N / ⌘O | New tab / open files or a folder |
-| ⌘F / ⌘G | Find and replace / next match |
+| ⌘F / ⌘G / ⌘L | Find and replace / next match / go to line |
+| Tab / ⇧Tab | Indent / outdent the selected lines |
+| ⌘] / ⌘[ / ⌘/ | Shift right / shift left / comment or uncomment lines |
 | ⌘S / ⇧⌘S | Save / save as |
 | ⌘, | Editor settings |
 | ⌥⌘T / ⌥⌘L | Toggle light and dark themes / line numbers |
 | ⌘W / ⇧⌘W / ⌘Q | Close tab / hide window / quit |
+| ⌘M / ⌘1 | Minimize / show the window |
 
 ## Files and recovery
 
-**Autosave is on by default** after a 0.9 second pause. If the original changes on disk, use **Save As** to keep your edits separately. Untitled drafts are stored locally in `~/Library/Application Support/SQUIRREL/Drafts/`. Recovered drafts open as independent documents. SQUIRREL does not encrypt drafts. Keep separate backups.
+**Autosave is on by default** after a 0.9 second pause. It keeps a recovery draft and leaves the file on disk unchanged until you press ⌘S. To have autosave write to the file itself, turn on **Write Changes to the Original File** in Editor settings. If the original changes on disk, use **Save As** to keep your edits separately. Drafts are stored locally in `~/Library/Application Support/SQUIRREL/Drafts/`. Recovered drafts open as independent documents. SQUIRREL does not encrypt drafts. Keep separate backups.
+
+Files of 100 MB or more open only after you confirm.
 
 | File type | What to expect |
 | --- | --- |

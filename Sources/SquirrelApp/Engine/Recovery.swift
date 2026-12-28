@@ -76,11 +76,12 @@ final class SaveJob {
     let draft: Bool
 
     init(
-        document: EditorTabDocument, store: DraftStore, trim: Bool, newline: Bool,
+        document: EditorTabDocument, store: DraftStore, writesFile: Bool, trim: Bool, newline: Bool,
         finished: @escaping () -> Void
     ) {
         revision = document.editRevision
-        draft = document.fileURL == nil || document.isImported || document.preserveMixedEOL
+        draft =
+            !writesFile || document.fileURL == nil || document.isImported || document.preserveMixedEOL
         let output = self.output
         let draft = self.draft
         result = DispatchWorkItem {

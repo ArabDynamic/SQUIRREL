@@ -91,6 +91,11 @@ public final class SquirrelNativeEditorDriver: NSObject, NSTextViewDelegate,
         tv.autoCloseBracketsEnabled = workspace.autoCloseBrackets
         tv.insertSpacesForTab = workspace.insertSpacesForTab
         tv.tabSpacesWidth = workspace.tabWidth
+        tv.commentStyle =
+            doc.isRichDocument || doc.isBinaryReadOnly
+            ? nil
+            : SquirrelCommentStyle.resolve(
+                title: doc.title, languageName: doc.languageName, formats: workspace.supportedFormats)
         tv.isEditable = !doc.isBinaryReadOnly
         tv.isSelectable = true
         tv.layoutManager?.showsInvisibleCharacters = workspace.showInvisibles

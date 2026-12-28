@@ -14,6 +14,7 @@ func runEditorBenchmark() throws {
     }
     let ws = SquirrelWorkspaceState(defaults: defaults, drafts: DraftStore(folder: root))
     ws.autoSaveEnabled = CommandLine.arguments.contains("--autosave")
+    ws.autoSaveWritesFiles = ws.autoSaveEnabled
     ws.syntaxColoringEnabled = CommandLine.arguments.contains("--syntax")
     let bounds = NSRect(x: 0, y: 0, width: 900, height: 540)
     let window = SquirrelSingleWindow(
