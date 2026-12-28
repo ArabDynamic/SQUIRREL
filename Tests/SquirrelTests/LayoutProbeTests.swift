@@ -81,6 +81,18 @@ final class LayoutProbeTests: XCTestCase {
             let lazyFrame = tv.frame
             let lazyContainer = tc.size
 
+            // What the user gets from Cmd+Down before any forced layout.
+            tv.scrollToEndOfDocument(nil)
+            tick()
+            let glyphs = lm.numberOfGlyphs
+            var lastLineVisible = true
+            if glyphs > 0 {
+                var last = lm.lineFragmentRect(forGlyphAt: glyphs - 1, effectiveRange: nil)
+                last.origin.y += inset.height
+                lastLineVisible = tv.visibleRect.intersects(last)
+            }
+            print("DIAG \(label) END lastLineVisible=\(lastLineVisible) frameH=\(Int(tv.frame.height))")
+
             // The way the app itself reveals the end of the document.
             tv.scrollRangeToVisible(NSRange(location: storage.length, length: 0))
             tick()
@@ -166,6 +178,10 @@ final class LayoutProbeTests: XCTestCase {
         rig.probe("empty")
         let code = Self.sampleCode(lines: 4000)
         try rig.open("Large.swift", code)
+        for second in 1...4 {
+            rig.tick(1)
+            print("DIAG idle second=\(second) frameH=\(Int(tv.frame.height))")
+        }
         rig.probe("open-wrap")
         rig.resize(620, 480)
         rig.probe("wrap-shrink")

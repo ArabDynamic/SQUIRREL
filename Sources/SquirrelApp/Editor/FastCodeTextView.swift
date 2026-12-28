@@ -352,6 +352,13 @@ public final class SquirrelEditorHostNSView: NSView {
         tv.isVerticallyResizable = true
         tv.isHorizontallyResizable = false
         tv.autoresizingMask = [.width]
+        // The factory caps the view at the first window width and 10,000,000 points of height.
+        // Long lines and very tall documents need room to grow.
+        let unbounded = CGFloat.greatestFiniteMagnitude
+        tv.maxSize = NSSize(width: unbounded, height: unbounded)
+        if let container = tv.textContainer {
+            container.size = NSSize(width: container.size.width, height: unbounded)
+        }
         tv.textContainer?.widthTracksTextView = true
         tv.textContainer?.lineFragmentPadding = 0.0
         tv.textContainerInset = NSSize(width: 10, height: 12)

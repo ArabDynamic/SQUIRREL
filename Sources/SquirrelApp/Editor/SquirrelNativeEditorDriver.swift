@@ -97,14 +97,22 @@ public final class SquirrelNativeEditorDriver: NSObject, NSTextViewDelegate,
 
         let wrap = workspace.wordWrap
         if let tc = tv.textContainer, tc.widthTracksTextView != wrap {
+            let unbounded = CGFloat.greatestFiniteMagnitude
             sv.hasHorizontalScroller = !wrap
+            tv.maxSize = NSSize(width: unbounded, height: unbounded)
             tv.isHorizontallyResizable = !wrap
             tv.autoresizingMask = wrap ? [.width] : [.width, .height]
             tc.widthTracksTextView = wrap
-            tc.containerSize = NSSize(
-                width: wrap ? max(sv.contentSize.width, 200) : CGFloat.greatestFiniteMagnitude,
-                height: CGFloat.greatestFiniteMagnitude
-            )
+            if wrap {
+                // The view grew to its longest line. Return it to the visible width before wrapping.
+                let width = max(sv.contentSize.width, 200)
+                tv.setFrameSize(NSSize(width: width, height: tv.frame.height))
+                tc.size = NSSize(
+                    width: max(width - tv.textContainerInset.width * 2, 100), height: unbounded)
+            } else {
+                tc.size = NSSize(width: unbounded, height: unbounded)
+                tv.sizeToFit()
+            }
             gv.needsDisplay = true
         }
 
