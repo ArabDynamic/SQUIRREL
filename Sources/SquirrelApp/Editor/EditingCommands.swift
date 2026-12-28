@@ -103,7 +103,7 @@ extension SquirrelSmartNSTextView {
             if lineEnd <= index { break }
             index = lineEnd
         }
-        guard output != ns.substring(with: block) else { return }
+        guard !(output as NSString).isEqual(to: ns.substring(with: block)) else { return }
         breakUndoCoalescing()
         applyUndoableEdit(
             in: block, replacement: output,
@@ -111,19 +111,23 @@ extension SquirrelSmartNSTextView {
         breakUndoCoalescing()
     }
 
-    private static func leadingWhitespace(_ line: String) -> Int {
+    // Offsets below are UTF-16 units, as in the text storage. Slicing by Character would move a
+    // combining mark that follows a space, which Arabic text can contain.
+    private static func leadingWhitespace(_ line: NSString) -> Int {
         var count = 0
-        for unit in line.utf16 {
-            if unit == 32 || unit == 9 { count += 1 } else { break }
+        while count < line.length, line.character(at: count) == 32 || line.character(at: count) == 9 {
+            count += 1
         }
         return count
     }
+
+    private static func isBlank(_ line: NSString) -> Bool { leadingWhitespace(line) == line.length }
 
     /// Tab on a selection that spans lines, and Shift Right in the menu.
     public func indentSelectedLines() {
         let unit = indentUnit
         rewriteSelectedLines { line in
-            SquirrelSmartNSTextView.leadingWhitespace(line) == line.utf16.count ? nil : (unit + line, 0)
+            SquirrelSmartNSTextView.isBlank(line as NSString) ? nil : (unit + line, 0)
         }
     }
 
@@ -131,15 +135,11 @@ extension SquirrelSmartNSTextView {
     public func outdentSelectedLines() {
         let width = max(2, tabSpacesWidth)
         rewriteSelectedLines { line in
+            let text = line as NSString
             var remove = 0
-            for unit in line.utf16.prefix(width) {
-                if unit == 9 {
-                    if remove == 0 { remove = 1 }
-                    break
-                }
-                if unit == 32 { remove += 1 } else { break }
-            }
-            return remove == 0 ? nil : (String(line.dropFirst(remove)), 0)
+            while remove < min(width, text.length), text.character(at: remove) == 32 { remove += 1 }
+            if remove == 0, text.length > 0, text.character(at: 0) == 9 { remove = 1 }
+            return remove == 0 ? nil : (text.substring(from: remove), 0)
         }
     }
 
@@ -149,38 +149,49 @@ extension SquirrelSmartNSTextView {
             NSSound.beep()
             return
         }
-        let block = selectedLineBlock(ns, selectedRange())
-        let lines = ns.substring(with: block).components(separatedBy: "\n")
-            .map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
-            .filter { SquirrelSmartNSTextView.leadingWhitespace($0) != $0.utf16.count }
-        func isCommented(_ line: String) -> Bool {
-            let body = line.dropFirst(SquirrelSmartNSTextView.leadingWhitespace(line))
-            guard body.hasPrefix(style.open) else { return false }
-            guard let close = style.close else { return true }
-            return body.count >= style.open.count + close.count && body.hasSuffix(close)
+        let open = style.open as NSString
+        let close = (style.close ?? "") as NSString
+        func isCommented(_ line: NSString) -> Bool {
+            let indent = SquirrelSmartNSTextView.leadingWhitespace(line)
+            guard line.length - indent >= open.length + close.length,
+                line.substring(with: NSRange(location: indent, length: open.length)) == style.open
+            else { return false }
+            return close.length == 0 || line.substring(from: line.length - close.length) == style.close
         }
-        // Blank selections get a comment mark to start typing after.
-        let remove = !lines.isEmpty && lines.allSatisfy(isCommented)
-        let column = lines.map(SquirrelSmartNSTextView.leadingWhitespace).min() ?? 0
+        var lines = [NSString]()
+        let block = selectedLineBlock(ns, selectedRange())
+        var index = block.location
+        while index < NSMaxRange(block) {
+            var contentsEnd = 0
+            var lineEnd = 0
+            ns.getLineStart(
+                nil, end: &lineEnd, contentsEnd: &contentsEnd, for: NSRange(location: index, length: 0))
+            let line = ns.substring(with: NSRange(location: index, length: contentsEnd - index)) as NSString
+            if !SquirrelSmartNSTextView.isBlank(line) { lines.append(line) }
+            if lineEnd <= index { break }
+            index = lineEnd
+        }
+        // A selection of blank lines gets a comment mark to start typing after.
         let onlyBlank = lines.isEmpty
+        let remove = !onlyBlank && lines.allSatisfy(isCommented)
+        let column = lines.map { SquirrelSmartNSTextView.leadingWhitespace($0) }.min() ?? 0
         rewriteSelectedLines { line in
-            let blank = SquirrelSmartNSTextView.leadingWhitespace(line) == line.utf16.count
-            if blank && !onlyBlank { return nil }
+            let text = line as NSString
+            if SquirrelSmartNSTextView.isBlank(text) && !onlyBlank { return nil }
             if remove {
-                let indent = SquirrelSmartNSTextView.leadingWhitespace(line)
-                var body = String(line.dropFirst(indent).dropFirst(style.open.count))
-                if let close = style.close {
-                    body = String(body.dropLast(close.count))
-                    if body.hasSuffix(" ") { body.removeLast() }
-                }
-                if body.hasPrefix(" ") { body.removeFirst() }
-                return (String(line.prefix(indent)) + body, indent)
+                let indent = SquirrelSmartNSTextView.leadingWhitespace(text)
+                var from = indent + open.length
+                var to = text.length - close.length
+                if close.length > 0, to > from, text.character(at: to - 1) == 32 { to -= 1 }
+                if from < to, text.character(at: from) == 32 { from += 1 }
+                let body = text.substring(with: NSRange(location: from, length: max(0, to - from)))
+                return (text.substring(to: indent) + body, indent)
             }
-            let at = min(column, line.utf16.count)
-            let head = String(line.prefix(at))
-            let body = String(line.dropFirst(at))
-            if let close = style.close {
-                return ("\(head)\(style.open) \(body) \(close)", at)
+            let at = min(column, SquirrelSmartNSTextView.leadingWhitespace(text))
+            let head = text.substring(to: at)
+            let body = text.substring(from: at)
+            if let end = style.close {
+                return ("\(head)\(style.open) \(body) \(end)", at)
             }
             return ("\(head)\(style.open) \(body)", at)
         }

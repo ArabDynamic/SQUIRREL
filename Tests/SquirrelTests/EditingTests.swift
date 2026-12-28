@@ -83,6 +83,28 @@ final class EditingTests: XCTestCase {
         XCTAssertEqual(tv.string, "o    e\n      two\n\n    three\nfour")
     }
 
+    @MainActor func testLineCommandsKeepCombiningMarks() throws {
+        let (_, view, window) = editor()
+        _ = window
+        let tv = view.editorHostView.textView
+        // A mark that follows a space joins it into one Character. The commands must not move it.
+        let text = "  \u{064B}نص\n  \u{0301}b"
+        func units() -> [UInt16] { Array(tv.string.utf16) }
+        tv.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+        XCTAssertEqual(units(), Array(text.utf16))
+        tv.setSelectedRange(NSRange(location: 0, length: text.utf16.count))
+        tv.outdentSelectedLines()
+        XCTAssertEqual(units(), Array("\u{064B}نص\n\u{0301}b".utf16))
+        tv.indentSelectedLines()
+        XCTAssertEqual(units(), Array("    \u{064B}نص\n    \u{0301}b".utf16))
+        tv.outdentSelectedLines()
+        tv.commentStyle = SquirrelCommentStyle(open: "<!--", close: "-->")
+        tv.toggleCommentOnSelectedLines()
+        XCTAssertEqual(units(), Array("<!-- \u{064B}نص -->\n<!-- \u{0301}b -->".utf16))
+        tv.toggleCommentOnSelectedLines()
+        XCTAssertEqual(units(), Array("\u{064B}نص\n\u{0301}b".utf16))
+    }
+
     @MainActor func testToggleComment() throws {
         let (ws, view, window) = editor()
         _ = window
