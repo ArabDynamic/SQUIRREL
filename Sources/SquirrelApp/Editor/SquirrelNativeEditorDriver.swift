@@ -387,6 +387,26 @@ public final class SquirrelNativeEditorDriver: NSObject, NSTextViewDelegate,
         guard target.length > 0 else { return }
 
         lm.removeTemporaryAttribute(.foregroundColor, forCharacterRange: target)
+        // The lexer keeps no state between calls. Reading from the top of the file lets a block
+        // comment or string that opens above the viewport keep its color. Larger files fall back
+        // to reading the visible slice alone.
+        if NSMaxRange(target) <= Self.statefulColoringLimit {
+            let prefix = NSRange(location: 0, length: NSMaxRange(target))
+            let spans = SquirrelNativeBridge.lexVisibleSlice(
+                ns.substring(with: prefix), grammar: grammar, maxSpans: Self.statefulSpanLimit)
+            if spans.count < Self.statefulSpanLimit {
+                for sp in spans {
+                    let visible = NSIntersectionRange(
+                        NSRange(location: Int(sp.start), length: Int(sp.length)), target)
+                    if visible.length > 0 {
+                        lm.addTemporaryAttribute(
+                            .foregroundColor, value: theme.syntaxColor(forTokenKind: sp.kind),
+                            forCharacterRange: visible)
+                    }
+                }
+                return
+            }
+        }
         let slice = ns.substring(with: target)
         let spans = SquirrelNativeBridge.lexVisibleSlice(slice, grammar: grammar)
         for sp in spans {
@@ -400,4 +420,7 @@ public final class SquirrelNativeEditorDriver: NSObject, NSTextViewDelegate,
             }
         }
     }
+
+    static let statefulColoringLimit = 200_000
+    static let statefulSpanLimit = 65_536
 }

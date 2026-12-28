@@ -134,6 +134,34 @@ final class EditingTests: XCTestCase {
         XCTAssertEqual(tv.string, "a { }\n  b { }\n")
     }
 
+    @MainActor func testCommentOpenedAboveTheViewportKeepsItsColor() throws {
+        let (ws, view, window) = editor()
+        _ = window
+        let tv = view.editorHostView.textView
+        let code = "/*\n" + String(repeating: "let value = 1\n", count: 400) + "*/\nlet after = 2\n"
+        ws.openFile(try file("long.swift", code))
+        tick()
+        let manager = try XCTUnwrap(tv.layoutManager)
+        let comment = ws.theme.syntaxColor(forTokenKind: 5)
+        func color(_ location: Int) -> NSColor? {
+            manager.temporaryAttribute(.foregroundColor, atCharacterIndex: location, effectiveRange: nil)
+                as? NSColor
+        }
+        XCTAssertEqual(color(0), comment)
+        // Line 300 is far below the comment's opening mark.
+        let inside = 3 + 14 * 300
+        tv.scrollRangeToVisible(NSRange(location: inside, length: 0))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertGreaterThan(view.editorHostView.scrollView.contentView.bounds.minY, 2000)
+        XCTAssertEqual(color(inside), comment)
+        XCTAssertEqual(color(inside + 4), comment)
+        let after = (code as NSString).range(of: "let after")
+        tv.scrollRangeToVisible(after)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertNotNil(color(after.location))
+        XCTAssertNotEqual(color(after.location), comment)
+    }
+
     @MainActor func testPastedLineEndingsBecomeNewlines() throws {
         let (_, view, window) = editor()
         _ = window
