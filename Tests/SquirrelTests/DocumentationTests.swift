@@ -6,6 +6,27 @@ import XCTest
 
 /// Test the real editor and optionally refresh the README images from isolated example files.
 final class DocumentationTests: XCTestCase {
+    /// VERSION is the source. The places that repeat it by hand must agree with it.
+    func testVersionIsTheSameEverywhere() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        func read(_ path: String) throws -> String {
+            try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+        }
+        let version = try read("VERSION").trimmingCharacters(in: .whitespacesAndNewlines)
+        let parts = version.split(separator: "-", maxSplits: 1).map(String.init)
+        XCTAssertNotNil(
+            parts[0].range(of: #"^\d+\.\d+\.\d+$"#, options: .regularExpression), version)
+        let spoken =
+            parts.count == 1
+            ? parts[0] : parts[0] + " " + parts[1].replacingOccurrences(of: ".", with: " ")
+        XCTAssertTrue(try read("Sources/SquirrelCLI/SquirrelCLI.swift").contains("SQUIRREL \(spoken) "))
+        XCTAssertTrue(try read("CHANGELOG.md").contains("\n## \(spoken)\n"))
+        let readme = try read("README.md")
+        XCTAssertTrue(readme.contains("· &nbsp; \(spoken)</p>"))
+        XCTAssertTrue(readme.contains("/v\(version)/SQUIRREL-\(version)-macOS-arm64.zip"))
+    }
+
     @MainActor
     func testCloseButtonKeepsItsRightInset() throws {
         _ = NSApplication.shared

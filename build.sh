@@ -9,6 +9,8 @@ if [[ "$(uname -s)" != Darwin || "$(uname -m)" != arm64 ]]; then
   exit 1
 fi
 echo "SQUIRREL · macOS arm64 · Release"
+# VERSION is the single source for the release number, for example 1.0.0-beta.2.
+SQUIRREL_VERSION="$(tr -d '[:space:]' < "$ROOT_DIR/VERSION")"
 OUTPUT_DIR="${SQUIRREL_OUTPUT_DIR:-$ROOT_DIR}"
 mkdir -p "$OUTPUT_DIR" "$ROOT_DIR/.build"
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
@@ -163,6 +165,7 @@ cat << 'PLIST' > "$APP_DIR/Contents/Info.plist"
 </plist>
 PLIST
 
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${SQUIRREL_VERSION%%-*}" "$APP_DIR/Contents/Info.plist"
 plutil -lint "$APP_DIR/Contents/Info.plist"
 
 echo "→ [5/5] Applying and verifying the ad hoc signature..."
