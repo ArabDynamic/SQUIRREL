@@ -1,6 +1,5 @@
 pub mod formats;
 pub mod lexer;
-pub mod rope;
 
 use std::ffi::CStr;
 use std::os::raw::c_char;
@@ -25,10 +24,6 @@ pub struct SquirrelLanguageSpec {
     pub is_rich_import: u8,
     pub supports_rtl: u8,
     pub tab_width: u8,
-}
-
-pub struct SquirrelRopeHandle {
-    inner: rope::PieceRope,
 }
 
 fn write_c_buf(dst: &mut [u8], src: &str) {
@@ -115,73 +110,4 @@ pub unsafe extern "C" fn sq_rust_lex_utf8_to_utf16_spans(
     let bytes = slice::from_raw_parts(utf8_ptr, utf8_len);
     let out = slice::from_raw_parts_mut(out_spans, max_spans);
     lexer::lex_slice_to_utf16(bytes, grammar_family, out)
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sq_rust_rope_create(
-    initial_utf8: *const u8,
-    len: usize,
-) -> *mut SquirrelRopeHandle {
-    let slice = if initial_utf8.is_null() || len == 0 {
-        &[][..]
-    } else {
-        slice::from_raw_parts(initial_utf8, len)
-    };
-    let handle = SquirrelRopeHandle {
-        inner: rope::PieceRope::from_bytes(slice),
-    };
-    Box::into_raw(Box::new(handle))
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sq_rust_rope_destroy(handle: *mut SquirrelRopeHandle) {
-    if !handle.is_null() {
-        drop(Box::from_raw(handle));
-    }
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sq_rust_rope_byte_len(handle: *const SquirrelRopeHandle) -> usize {
-    if handle.is_null() {
-        return 0;
-    }
-    (*handle).inner.byte_len()
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sq_rust_rope_line_count(handle: *const SquirrelRopeHandle) -> usize {
-    if handle.is_null() {
-        return 1;
-    }
-    (*handle).inner.line_count()
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sq_rust_rope_insert(
-    handle: *mut SquirrelRopeHandle,
-    byte_offset: usize,
-    utf8_ptr: *const u8,
-    len: usize,
-) -> bool {
-    if handle.is_null() || (utf8_ptr.is_null() && len > 0) {
-        return false;
-    }
-    let data = if len == 0 {
-        &[][..]
-    } else {
-        slice::from_raw_parts(utf8_ptr, len)
-    };
-    (*handle).inner.insert(byte_offset, data)
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sq_rust_rope_delete(
-    handle: *mut SquirrelRopeHandle,
-    byte_offset: usize,
-    byte_len: usize,
-) -> bool {
-    if handle.is_null() {
-        return false;
-    }
-    (*handle).inner.delete(byte_offset, byte_len)
 }

@@ -49,7 +49,7 @@ git archive "$tree" | tar -xf - -C "$scratch"
 (
   cd "$scratch"
   unset SQUIRREL_SCREENSHOTS
-  swift test -c release
+  ./Tools/test.sh
   cargo test --locked --offline --manifest-path Cores/RustCore/Cargo.toml
   ./Tools/package-release.sh
 )

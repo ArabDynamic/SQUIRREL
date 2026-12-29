@@ -91,20 +91,33 @@ public final class SquirrelNativeEditorDriver: NSObject, NSTextViewDelegate,
         tv.autoCloseBracketsEnabled = workspace.autoCloseBrackets
         tv.insertSpacesForTab = workspace.insertSpacesForTab
         tv.tabSpacesWidth = workspace.tabWidth
+        tv.commentStyle =
+            doc.isRichDocument || doc.isBinaryReadOnly
+            ? nil
+            : SquirrelCommentStyle.resolve(
+                title: doc.title, languageName: doc.languageName, formats: workspace.supportedFormats)
         tv.isEditable = !doc.isBinaryReadOnly
         tv.isSelectable = true
         tv.layoutManager?.showsInvisibleCharacters = workspace.showInvisibles
 
         let wrap = workspace.wordWrap
         if let tc = tv.textContainer, tc.widthTracksTextView != wrap {
+            let unbounded = CGFloat.greatestFiniteMagnitude
             sv.hasHorizontalScroller = !wrap
+            tv.maxSize = NSSize(width: unbounded, height: unbounded)
             tv.isHorizontallyResizable = !wrap
             tv.autoresizingMask = wrap ? [.width] : [.width, .height]
             tc.widthTracksTextView = wrap
-            tc.containerSize = NSSize(
-                width: wrap ? max(sv.contentSize.width, 200) : CGFloat.greatestFiniteMagnitude,
-                height: CGFloat.greatestFiniteMagnitude
-            )
+            if wrap {
+                // The view grew to its longest line. Return it to the visible width before wrapping.
+                let width = max(sv.contentSize.width, 200)
+                tv.setFrameSize(NSSize(width: width, height: tv.frame.height))
+                tc.size = NSSize(
+                    width: max(width - tv.textContainerInset.width * 2, 100), height: unbounded)
+            } else {
+                tc.size = NSSize(width: unbounded, height: unbounded)
+                tv.sizeToFit()
+            }
             gv.needsDisplay = true
         }
 
@@ -374,6 +387,26 @@ public final class SquirrelNativeEditorDriver: NSObject, NSTextViewDelegate,
         guard target.length > 0 else { return }
 
         lm.removeTemporaryAttribute(.foregroundColor, forCharacterRange: target)
+        // The lexer keeps no state between calls. Reading from the top of the file lets a block
+        // comment or string that opens above the viewport keep its color. Larger files fall back
+        // to reading the visible slice alone.
+        if NSMaxRange(target) <= Self.statefulColoringLimit {
+            let prefix = NSRange(location: 0, length: NSMaxRange(target))
+            let spans = SquirrelNativeBridge.lexVisibleSlice(
+                ns.substring(with: prefix), grammar: grammar, maxSpans: Self.statefulSpanLimit)
+            if spans.count < Self.statefulSpanLimit {
+                for sp in spans {
+                    let visible = NSIntersectionRange(
+                        NSRange(location: Int(sp.start), length: Int(sp.length)), target)
+                    if visible.length > 0 {
+                        lm.addTemporaryAttribute(
+                            .foregroundColor, value: theme.syntaxColor(forTokenKind: sp.kind),
+                            forCharacterRange: visible)
+                    }
+                }
+                return
+            }
+        }
         let slice = ns.substring(with: target)
         let spans = SquirrelNativeBridge.lexVisibleSlice(slice, grammar: grammar)
         for sp in spans {
@@ -387,4 +420,7 @@ public final class SquirrelNativeEditorDriver: NSObject, NSTextViewDelegate,
             }
         }
     }
+
+    static let statefulColoringLimit = 200_000
+    static let statefulSpanLimit = 65_536
 }

@@ -7,18 +7,18 @@ Use [Issues](https://github.com/ArabDynamic/SQUIRREL/issues/new/choose) for repr
 Use an Apple Silicon Mac and Swift 6. Keep the change focused, add a regression test and run the following from the project root.
 
 ```sh
-swift test -c release
+./Tools/test.sh
 cargo test --locked --offline --manifest-path Cores/RustCore/Cargo.toml
 ./Tools/package-release.sh
 git diff --check
 ```
 
-SwiftPM exercises the C++ fallback. The second command requires Cargo. With Cargo installed, packaging links the Rust implementation, verifies the extracted archive, inspects a document with the CLI and runs the AppKit interaction tests. Keep shared C declarations and behavior in sync between both engines.
+All three need Cargo. Language detection and syntax colors live in the Rust crate under `Cores/RustCore`, and `Tools/test.sh` and `build.sh` link it. The first command builds the crate and runs the Swift tests against it. Packaging verifies the extracted archive, inspects a document with the CLI and runs the AppKit interaction tests. A plain `swift build` or `swift test` compiles without the crate and stops at launch with a message, so use the scripts.
 
 For UI work, check Arabic and English, light and dark, and a narrow window with many tabs. To regenerate the three documentation images using the real editor and isolated sample files, run the following on macOS and review the PNGs before committing.
 
 ```sh
-SQUIRREL_SCREENSHOTS="$PWD/docs/images" swift test -c release --filter DocumentationTests
+SQUIRREL_SCREENSHOTS="$PWD/docs/images" ./Tools/test.sh --filter DocumentationTests
 ```
 
 For performance changes, include your Mac model, test inputs, settings and repeated results. See [Measurements](docs/PERFORMANCE.md). Keep releases, private keys, drafts and local configuration out of Git.

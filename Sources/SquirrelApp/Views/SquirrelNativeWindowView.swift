@@ -991,8 +991,12 @@ public final class SquirrelNativeWindowView: NSView, NSPopoverDelegate {
         pop.animates = true
         pop.delegate = self
         pop.appearance = NSAppearance(named: workspace.theme.isDark ? .darkAqua : .aqua)
-        pop.contentViewController = NSHostingController(
+        let host = NSHostingController(
             rootView: PopoverSurface(workspace: workspace, content: content()))
+        pop.contentViewController = host
+        // Without a size the popover is placed for a placeholder height, then takes the SwiftUI size
+        // without moving, and ends up away from its button.
+        pop.contentSize = host.sizeThatFits(in: NSSize(width: 4000, height: 4000))
         activePopover = pop
         activePopoverKind = kind
         workspace.showSearchPopover = (kind == .search)

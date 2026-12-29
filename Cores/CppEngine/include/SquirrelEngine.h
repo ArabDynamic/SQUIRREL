@@ -47,14 +47,6 @@ typedef struct SquirrelMmapBuffer {
     double   load_microseconds;
 } SquirrelMmapBuffer;
 
-// GPU-aligned 16-byte instance record shared zero-copy with Apple Metal vertex shader
-typedef struct SquirrelMinimapInstance {
-    float    indent_norm;    // [0..1] leading indentation ratio
-    float    length_norm;    // [0..1] visual line length ratio
-    uint32_t color_packed;   // RGBA8 packed syntax tint
-    uint32_t flags;          // bit 0: search hit, bit 1: active cursor line
-} SquirrelMinimapInstance;
-
 // Zero-copy mmap loader + NEON encoding/newline normalizer + hex fallback for pure binaries
 bool sq_cpp_load_file_fast(const char* path_utf8, SquirrelMmapBuffer* out_buf);
 void sq_cpp_free_buffer(SquirrelMmapBuffer* buf);
@@ -81,19 +73,6 @@ size_t sq_cpp_neon_search_utf16(
     uint32_t* out_utf16_starts,
     uint32_t* out_utf16_lengths,
     size_t max_matches
-);
-
-// Build Metal GPU minimap instance buffer in one C++20 SIMD pass (up to max_bars lines/buckets)
-size_t sq_cpp_pack_metal_minimap(
-    const uint8_t* utf8_ptr,
-    size_t utf8_len,
-    uint8_t grammar_family,
-    bool dark_mode,
-    uint32_t active_line_zero_based,
-    const uint8_t* search_needle,
-    size_t search_needle_len,
-    SquirrelMinimapInstance* out_instances,
-    size_t max_instances
 );
 
 // Query live Apple Silicon process physical memory footprint in bytes (Mach task_vm_info)

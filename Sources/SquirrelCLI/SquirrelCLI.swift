@@ -22,7 +22,7 @@ struct SquirrelCLIMain {
               squirrel <file_or_folder...>     Open any file(s) or folder in SQUIRREL.app
               squirrel --inspect <file>        Inspect format, encoding, lines and speed with the native file scanner
               squirrel --formats               List all registered language & written format families
-              squirrel --benchmark             Measure scan, syntax, capped search and buffer timing
+              squirrel --benchmark             Measure scan, syntax and capped search timing
             """)
     }
 
@@ -77,7 +77,7 @@ struct SquirrelCLIMain {
 
     private static func runBenchmark() {
         let sampleBlock = """
-            // SQUIRREL Apple Silicon Native Benchmark — Swift + C++20 NEON + Rust + Metal
+            // SQUIRREL Apple Silicon Native Benchmark — Swift + C++20 NEON + Rust
             @main struct SquirrelKernel {
                 public static func dispatchMetal(lines: Int, device: String = "Apple M-Series") -> Bool {
                     let throughput = 12_800 * lines
@@ -124,14 +124,6 @@ struct SquirrelCLIMain {
         }
         let searchUs = sq_cpp_now_microseconds() - tSearch0
 
-        let tRope0 = sq_cpp_now_microseconds()
-        let rope = vCopy.withUTF8 { sq_rust_rope_create($0.baseAddress, $0.count) }
-        var insertStr = "// Fast piece-table edit\n"
-        _ = insertStr.withUTF8 { sq_rust_rope_insert(rope, 0, $0.baseAddress, $0.count) }
-        let ropeLines = sq_rust_rope_line_count(rope)
-        sq_rust_rope_destroy(rope)
-        let ropeUs = sq_cpp_now_microseconds() - tRope0
-
         let ramMB = Double(sq_cpp_process_footprint_bytes()) / (1024.0 * 1024.0)
 
         print("╔════════════════════════════════════════════════════════════════════╗")
@@ -149,8 +141,6 @@ struct SquirrelCLIMain {
                 format: "  Viewport Syntax Lexer     : %.1f µs (%d tokens in 4 KB viewport)", lexUs,
                 spanCount))
         print(String(format: "  NEON Search (limited)     : %.1f µs (%d hits capped)", searchUs, hits))
-        print(
-            String(format: "  Piece buffer edit         : %.1f µs (%d lines tracked)", ropeUs, ropeLines))
         print(String(format: "  Physical RAM Footprint    : %.2f MB (Mach phys_footprint)", ramMB))
     }
 

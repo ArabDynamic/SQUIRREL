@@ -7,8 +7,9 @@ work="$(mktemp -d "$PWD/.build/release.XXXXXXXX")"
 trap 'rm -rf "$work"' EXIT
 SQUIRREL_OUTPUT_DIR="$work" ./build.sh
 app="$work/SQUIRREL.app"
-version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
-archive="SQUIRREL-$version-beta.2-macOS-arm64.zip"
+version="$(tr -d '[:space:]' < VERSION)"
+test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "${version%%-*}"
+archive="SQUIRREL-$version-macOS-arm64.zip"
 ditto -c -k --norsrc --keepParent "$app" "$work/$archive"
 ditto -x -k "$work/$archive" "$work/check"
 restored="$work/check/SQUIRREL.app"

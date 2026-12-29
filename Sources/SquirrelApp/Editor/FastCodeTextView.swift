@@ -157,6 +157,7 @@ public final class SquirrelSmartNSTextView: NSTextView {
     public var autoCloseBracketsEnabled: Bool = true
     public var insertSpacesForTab: Bool = true
     public var tabSpacesWidth: Int = 4
+    public var commentStyle: SquirrelCommentStyle?
 
     public override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         if extractFileURLs(from: sender) != nil { return .copy }
@@ -251,17 +252,50 @@ public final class SquirrelSmartNSTextView: NSTextView {
     }
 
     public override func insertTab(_ sender: Any?) {
-        if hasMarkedText() || !insertSpacesForTab {
+        if hasMarkedText() {
+            super.insertTab(sender)
+            return
+        }
+        let sel = selectedRange()
+        if sel.length > 0, let ns = textStorage?.mutableString,
+            ns.rangeOfCharacter(from: .newlines, options: [], range: sel).location != NSNotFound
+        {
+            indentSelectedLines()
+            return
+        }
+        if !insertSpacesForTab {
             super.insertTab(sender)
             return
         }
         let spaces = String(repeating: " ", count: max(2, tabSpacesWidth))
-        let sel = selectedRange()
         applyUndoableEdit(
             in: sel,
             replacement: spaces,
             select: NSRange(location: sel.location + spaces.count, length: 0)
         )
+    }
+
+    public override func insertBacktab(_ sender: Any?) {
+        if hasMarkedText() {
+            super.insertBacktab(sender)
+            return
+        }
+        outdentSelectedLines()
+    }
+
+    public override func readSelection(
+        from pboard: NSPasteboard, type: NSPasteboard.PasteboardType
+    ) -> Bool {
+        if !isRichText, let raw = pboard.string(forType: .string), raw.utf16.contains(13) {
+            let range = rangeForUserTextChange
+            guard range.location != NSNotFound else { return false }
+            let text = Self.normalizedLineEndings(raw)
+            applyUndoableEdit(
+                in: range, replacement: text,
+                select: NSRange(location: range.location + (text as NSString).length, length: 0))
+            return true
+        }
+        return super.readSelection(from: pboard, type: type)
     }
 
     public override func insertText(_ string: Any, replacementRange: NSRange) {
@@ -352,6 +386,13 @@ public final class SquirrelEditorHostNSView: NSView {
         tv.isVerticallyResizable = true
         tv.isHorizontallyResizable = false
         tv.autoresizingMask = [.width]
+        // The factory caps the view at the first window width and 10,000,000 points of height.
+        // Long lines and very tall documents need room to grow.
+        let unbounded = CGFloat.greatestFiniteMagnitude
+        tv.maxSize = NSSize(width: unbounded, height: unbounded)
+        if let container = tv.textContainer {
+            container.size = NSSize(width: container.size.width, height: unbounded)
+        }
         tv.textContainer?.widthTracksTextView = true
         tv.textContainer?.lineFragmentPadding = 0.0
         tv.textContainerInset = NSSize(width: 10, height: 12)
@@ -479,6 +520,18 @@ public final class SquirrelEditorBridgeController: ObservableObject {
         tv.scrollRangeToVisible(range)
         tv.showFindIndicator(for: range)
         gutterView?.needsDisplay = true
+    }
+
+    /// Reads a line number typed with Western or Arabic digits.
+    static func lineNumber(from text: String) -> Int? {
+        var value = 0
+        var seen = false
+        for character in text.trimmingCharacters(in: .whitespaces) {
+            guard let digit = character.wholeNumberValue, value < 100_000_000 else { return nil }
+            value = value * 10 + digit
+            seen = true
+        }
+        return seen && value > 0 ? value : nil
     }
 
     public func jumpToLine(_ targetLine: Int) {

@@ -497,6 +497,12 @@ public struct DeveloperSettingsPopoverView: View {
                     )
 
                     if state.autoSaveEnabled {
+                        SquirrelCleanSwitchRow(
+                            title: state.tr(
+                                "Write Changes to the Original File", "كتابة التغييرات في الملف الأصلي"),
+                            isOn: $state.autoSaveWritesFiles
+                        )
+
                         SquirrelCleanMenuRow(
                             title: state.tr("Auto-Save Delay", "مهلة الحفظ التلقائي"),
                             options: [(0.5, "0.5s"), (0.9, "0.9s"), (2.0, "2.0s"), (5.0, "5.0s")],

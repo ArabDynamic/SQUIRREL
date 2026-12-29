@@ -49,6 +49,17 @@ public final class SquirrelWorkspaceState: ObservableObject {
             }
         }
     }
+    /// Off by default: autosave keeps a recovery draft and leaves the file on disk for an explicit save.
+    @Published public var autoSaveWritesFiles: Bool {
+        didSet {
+            defaults.set(autoSaveWritesFiles, forKey: "sq.autoSaveWritesFiles")
+            guard autoSaveWritesFiles, !oldValue, autoSaveEnabled else { return }
+            for index in tabs.indices where tabs[index].isDirty && tabs[index].fileURL != nil {
+                tabs[index].savedDraftRevision = -1
+                scheduleAutoSave(for: tabs[index].id)
+            }
+        }
+    }
     @Published public var autoSaveDelaySeconds: Double {
         didSet { defaults.set(autoSaveDelaySeconds, forKey: "sq.autoSaveDelay") }
     }
@@ -140,6 +151,10 @@ public final class SquirrelWorkspaceState: ObservableObject {
     public var onMinimizeWindow: (() -> Void)?
     public var onZoomWindow: (() -> Void)?
 
+    /// Files at least this large are opened only after the user agrees.
+    var largeFileThreshold: Int64 = 100 << 20
+    var confirmLargeFile: ((URL, Int64) -> Bool)?
+
     init(defaults: UserDefaults = .standard, drafts: DraftStore = .standard) {
         self.defaults = defaults
         self.drafts = drafts
@@ -153,8 +168,10 @@ public final class SquirrelWorkspaceState: ObservableObject {
 
         self.theme =
             SquirrelTheme(rawValue: defaults.string(forKey: "sq.theme") ?? "") ?? .charcoalBlack
-        self.uiLanguage = AppUILanguage(rawValue: defaults.string(forKey: "sq.uiLanguage") ?? "") ?? .en
+        self.uiLanguage =
+            AppUILanguage(rawValue: defaults.string(forKey: "sq.uiLanguage") ?? "") ?? .systemDefault
         self.autoSaveEnabled = defaults.object(forKey: "sq.autoSaveEnabled") as? Bool ?? true
+        self.autoSaveWritesFiles = defaults.object(forKey: "sq.autoSaveWritesFiles") as? Bool ?? false
         let delay = defaults.object(forKey: "sq.autoSaveDelay") as? Double ?? 0.9
         self.autoSaveDelaySeconds = max(0.3, delay)
         self.showLineNumbers = defaults.object(forKey: "sq.showLineNumbers") as? Bool ?? true
@@ -211,8 +228,9 @@ public final class SquirrelWorkspaceState: ObservableObject {
         theme = .charcoalBlack
         lastDarkTheme = .charcoalBlack
         lastLightTheme = .purePaper
-        uiLanguage = .en
+        uiLanguage = .systemDefault
         autoSaveEnabled = true
+        autoSaveWritesFiles = false
         autoSaveDelaySeconds = 0.9
         showLineNumbers = true
         syntaxColoringEnabled = true
@@ -357,9 +375,14 @@ public final class SquirrelWorkspaceState: ObservableObject {
             selectTab(existing.id)
             return
         }
+        let size = Int64(FileVersion(url)?.size ?? 0)
+        if size >= largeFileThreshold {
+            let allowed = confirmLargeFile.map { $0(url, size) } ?? askAboutLargeFile(url, size)
+            if !allowed { return }
+        }
         let encoding = defaultEncoding
         let load = { try SquirrelNativeBridge.loadDocument(from: url, legacyEncoding: encoding) }
-        if ((FileVersion(url)?.size ?? 0) >= 512 * 1024
+        if (size >= 512 * 1024
             && SquirrelNativeBridge.richTypes[url.pathExtension.lowercased()] == nil)
             || url.pathExtension.lowercased() == "lottie"
         {
@@ -376,6 +399,20 @@ public final class SquirrelWorkspaceState: ObservableObject {
         } else {
             acceptOpen(Result { try load() })
         }
+    }
+
+    private func askAboutLargeFile(_ url: URL, _ size: Int64) -> Bool {
+        let megabytes = ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
+        let alert = NSAlert()
+        alert.messageText = tr(
+            "Open “\(url.lastPathComponent)” (\(megabytes))?",
+            "فتح «\(url.lastPathComponent)» (\(megabytes))؟")
+        alert.informativeText = tr(
+            "A file this large can make SQUIRREL slow or unresponsive.",
+            "ملف بهذا الحجم قد يجعل SQUIRREL بطيئًا أو غير مستجيب.")
+        alert.addButton(withTitle: tr("Cancel", "إلغاء"))
+        alert.addButton(withTitle: tr("Open Anyway", "فتح على أي حال"))
+        return alert.runModal() == .alertSecondButtonReturn
     }
 
     private func acceptOpen(_ result: Result<EditorTabDocument, Error>) {
@@ -485,6 +522,7 @@ public final class SquirrelWorkspaceState: ObservableObject {
                 doc.diskVersion = FileVersion(url)
                 doc.isDirty = false
                 doc.saveError = nil
+                doc.savedDraftRevision = -1
                 doc.lastAutoSavedAt = Date()
                 tabs[idx] = doc
             }
@@ -521,10 +559,17 @@ public final class SquirrelWorkspaceState: ObservableObject {
         flushAllAutoSaves()
         let records = tabs.filter {
             $0.isDirty
-                && (!autoSaveEnabled || $0.saveError != nil || $0.savedDraftRevision != $0.editRevision)
+                && (!autoSaveEnabled || $0.saveError != nil || $0.savedDraftRevision != $0.editRevision
+                    || keepsFileForManualSave($0))
         }
         for doc in records where !confirmClose(doc.id) { return false }
         return true
+    }
+
+    /// A recovered draft is not linked to its file, so edits to a file on disk are confirmed before quitting.
+    private func keepsFileForManualSave(_ doc: EditorTabDocument) -> Bool {
+        !autoSaveWritesFiles && doc.fileURL != nil && !doc.isImported && !doc.preserveMixedEOL
+            && !doc.isBinaryReadOnly
     }
 
     public func closeTab(_ id: UUID) {
@@ -617,8 +662,8 @@ public final class SquirrelWorkspaceState: ObservableObject {
         let doc = tabs[i]
         let revision = doc.editRevision
         jobs[id] = SaveJob(
-            document: doc, store: drafts, trim: trimTrailingWhitespaceOnSave,
-            newline: ensureFinalNewlineOnSave
+            document: doc, store: drafts, writesFile: autoSaveWritesFiles,
+            trim: trimTrailingWhitespaceOnSave, newline: ensureFinalNewlineOnSave
         ) { [weak self] in
             guard let self, self.jobs[id]?.revision == revision else { return }
             self.finishSave(id)

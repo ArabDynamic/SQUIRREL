@@ -26,4 +26,4 @@ done
 "$app" --editor-benchmark --syntax --autosave --idle
 ```
 
-The idle check briefly shows a test window. Run `./squirrel --benchmark` separately for the scanner, tokenization, bounded search and text buffer. Those numbers describe different operations from editor input.
+The idle check briefly shows a test window. Run `./squirrel --benchmark` separately for the scanner, tokenization and bounded search. Those numbers describe different operations from editor input.

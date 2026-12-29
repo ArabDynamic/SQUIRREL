@@ -14,6 +14,7 @@ final class SquirrelAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     private let workspace = SquirrelWorkspaceState.shared
     private var languageSub: AnyCancellable?
     private var themeSub: AnyCancellable?
+    private static let frameName = "SquirrelMainWindow"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
@@ -105,6 +106,15 @@ final class SquirrelAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         return false
     }
 
+    // A borderless window is moved and resized by this app, so its frame is saved here.
+    func windowDidMove(_ notification: Notification) { rememberWindowFrame() }
+    func windowDidResize(_ notification: Notification) { rememberWindowFrame() }
+
+    private func rememberWindowFrame() {
+        guard let window = mainWindow, window.isVisible, !window.isMiniaturized else { return }
+        window.saveFrame(usingName: Self.frameName)
+    }
+
     // MARK: - Wide Vertical Window Frame (+150px wider, e.g. 900 x 1000)
 
     private func computeDefaultWindowFrame() -> NSRect {
@@ -152,7 +162,10 @@ final class SquirrelAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         )
         rootView.autoresizingMask = [.width, .height]
         window.contentView = rootView
+        window.title = "SQUIRREL"
         window.setFrame(initialFrame, display: true)
+        // The previous position and size return on the next launch when they still fit a screen.
+        window.setFrameUsingName(Self.frameName)
 
         self.nativeWindowView = rootView
         self.mainWindow = window
@@ -237,6 +250,21 @@ final class SquirrelAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         editMenu.addItem(
             makeItem(
                 workspace.tr("Find Next", "بحث عن التالي"), key: "g", action: #selector(menuFindNext)))
+        editMenu.addItem(
+            makeItem(
+                workspace.tr("Go to Line...", "الانتقال إلى سطر…"), key: "l",
+                action: #selector(menuGoToLine)))
+        editMenu.addItem(.separator())
+        editMenu.addItem(
+            makeItem(
+                workspace.tr("Toggle Comment", "تعليق أو إلغاء التعليق"), key: "/",
+                action: #selector(menuToggleComment)))
+        editMenu.addItem(
+            makeItem(
+                workspace.tr("Shift Right", "إزاحة لليمين"), key: "]", action: #selector(menuShiftRight)))
+        editMenu.addItem(
+            makeItem(
+                workspace.tr("Shift Left", "إزاحة لليسار"), key: "[", action: #selector(menuShiftLeft)))
         editMenuItem.submenu = editMenu
         mainMenu.addItem(editMenuItem)
 
@@ -260,6 +288,20 @@ final class SquirrelAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
                 workspace.tr("Actual Size", "الحجم الفعلي"), key: "0", action: #selector(menuZoomReset)))
         viewMenuItem.submenu = viewMenu
         mainMenu.addItem(viewMenuItem)
+
+        let windowMenuItem = NSMenuItem()
+        let windowMenu = NSMenu(title: workspace.tr("Window", "نافذة"))
+        windowMenu.addItem(
+            makeItem(workspace.tr("Minimize", "تصغير"), key: "m", action: #selector(menuMinimize)))
+        windowMenu.addItem(
+            makeItem(workspace.tr("Zoom", "تكبير النافذة"), key: "", action: #selector(menuZoomWindow)))
+        windowMenu.addItem(.separator())
+        windowMenu.addItem(
+            makeItem(
+                workspace.tr("Show SQUIRREL Window", "إظهار نافذة SQUIRREL"), key: "1",
+                action: #selector(menuShowWindow)))
+        windowMenuItem.submenu = windowMenu
+        mainMenu.addItem(windowMenuItem)
 
         NSApp.mainMenu = mainMenu
     }
@@ -304,6 +346,34 @@ final class SquirrelAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         nativeWindowView?.onSearchClicked()
     }
     @objc private func menuFindNext() { workspace.findNext(forward: true) }
+    @objc private func menuGoToLine() {
+        showMainWindow()
+        let last = workspace.editorController.gutterView?.index.count ?? 1
+        let alert = NSAlert()
+        alert.messageText = workspace.tr("Go to Line", "الانتقال إلى سطر")
+        alert.informativeText = workspace.tr("Line 1 to \(last)", "من السطر 1 إلى \(last)")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 220, height: 24))
+        field.placeholderString = "\(workspace.editorController.gutterView?.activeLineNumber ?? 1)"
+        alert.accessoryView = field
+        alert.addButton(withTitle: workspace.tr("Go", "انتقال"))
+        alert.addButton(withTitle: workspace.tr("Cancel", "إلغاء"))
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn,
+            let line = SquirrelEditorBridgeController.lineNumber(from: field.stringValue)
+        else { return }
+        workspace.editorController.jumpToLine(line)
+    }
+    @objc private func menuToggleComment() {
+        workspace.editorController.textView?.toggleCommentOnSelectedLines()
+    }
+    @objc private func menuShiftRight() { workspace.editorController.textView?.indentSelectedLines() }
+    @objc private func menuShiftLeft() { workspace.editorController.textView?.outdentSelectedLines() }
+    @objc private func menuMinimize() { mainWindow?.miniaturize(nil) }
+    @objc private func menuZoomWindow() { mainWindow?.zoom(nil) }
+    @objc private func menuShowWindow() {
+        ensureMainWindow(forceResetGeometry: false)
+        showMainWindow()
+    }
     @objc private func menuToggleTheme() { workspace.toggleDarkLightMode() }
     @objc private func menuToggleLineNumbers() { workspace.showLineNumbers.toggle() }
     @objc private func menuZoomIn() { workspace.zoomIn() }

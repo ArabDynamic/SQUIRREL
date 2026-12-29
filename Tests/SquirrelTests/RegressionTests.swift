@@ -146,6 +146,7 @@ final class RegressionTests: XCTestCase {
         ws.flushAllAutoSaves()
         XCTAssertEqual(Set(store.restore().map(\.text)), Set(["أولى", "ثانية"]))
         let url = try file("work.txt", Data("one".utf8))
+        ws.autoSaveWritesFiles = true
         ws.openFile(url)
         ws.handleLiveTextEdit(tabID: ws.activeTab!.id, updatedText: "two")
         try Data("three".utf8).write(to: url)
@@ -158,6 +159,7 @@ final class RegressionTests: XCTestCase {
 
     @MainActor func testAutoSaveOff() throws {
         let ws = SquirrelWorkspaceState(defaults: defaults, drafts: store)
+        ws.autoSaveWritesFiles = true
         let url = try file("work.txt", Data("one".utf8))
         ws.openFile(url)
         ws.autoSaveDelaySeconds = 0.3
@@ -248,6 +250,7 @@ final class RegressionTests: XCTestCase {
     @MainActor func testLargeFastSwitchAndRapidSave() throws {
         _ = NSApplication.shared
         let ws = SquirrelWorkspaceState(defaults: defaults, drafts: store)
+        ws.autoSaveWritesFiles = true
         let view = SquirrelNativeWindowView(
             workspace: ws, frame: NSRect(x: 0, y: 0, width: 760, height: 560))
         let data = Data(String(repeating: "let item = 42\n", count: 65536).utf8)
@@ -317,6 +320,7 @@ final class RegressionTests: XCTestCase {
     @MainActor func testBilingualLargeFileRoundTrip() throws {
         _ = NSApplication.shared
         let ws = SquirrelWorkspaceState(defaults: defaults, drafts: store)
+        ws.autoSaveWritesFiles = true
         let editor = SquirrelNativeWindowView(
             workspace: ws, frame: NSRect(x: 0, y: 0, width: 900, height: 550))
         let line = "مساء الخير 🌙 — Swift 6 | العربية والإنجليزية\n"

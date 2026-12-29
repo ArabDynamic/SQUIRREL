@@ -39,7 +39,7 @@ pub static FORMAT_CATALOG: &[FormatDef] = &[
     FormatDef { name: "HTML / Vue / Svelte", category: "Web & Frontend", extensions: &["html", "htm", "xhtml", "vue", "svelte", "astro", "ejs", "hbs"], exact_names: &[], grammar: GrammarFamily::Markup, is_rich_import: false, supports_rtl: true, tab_width: 2 },
     FormatDef { name: "CSS / SCSS / LESS", category: "Web & Frontend", extensions: &["css", "scss", "sass", "less", "styl"], exact_names: &[], grammar: GrammarFamily::Style, is_rich_import: false, supports_rtl: false, tab_width: 2 },
     FormatDef { name: "Python", category: "Scripting & Data", extensions: &["py", "pyi", "pyw", "ipynb"], exact_names: &[], grammar: GrammarFamily::Script, is_rich_import: false, supports_rtl: false, tab_width: 4 },
-    FormatDef { name: "Shell / Zsh / Bash", category: "Scripting & Data", extensions: &["sh", "bash", "zsh", "fish", "ksh", "csh", "command"], exact_names: &[".zshrc", ".bashrc", ".zprofile", ".profile"], grammar: GrammarFamily::Script, is_rich_import: false, supports_rtl: false, tab_width: 2 },
+    FormatDef { name: "Shell / Zsh / Bash", category: "Scripting & Data", extensions: &["sh", "bash", "zsh", "fish", "ksh", "csh", "command", "ps1", "applescript"], exact_names: &[".zshrc", ".bashrc", ".zprofile", ".profile"], grammar: GrammarFamily::Script, is_rich_import: false, supports_rtl: false, tab_width: 2 },
     FormatDef { name: "Ruby / Perl / Lua / PHP", category: "Scripting & Data", extensions: &["rb", "erb", "rake", "gemspec", "pl", "pm", "lua", "php", "phtml"], exact_names: &["Podfile", "Gemfile", "Rakefile", "Fastfile"], grammar: GrammarFamily::Script, is_rich_import: false, supports_rtl: false, tab_width: 2 },
     FormatDef { name: "R / Julia / MATLAB", category: "Scripting & Data", extensions: &["r", "R", "rmd", "jl"], exact_names: &[], grammar: GrammarFamily::Script, is_rich_import: false, supports_rtl: false, tab_width: 2 },
     FormatDef { name: "Java / Kotlin / Scala", category: "JVM & Enterprise", extensions: &["java", "kt", "kts", "scala", "groovy", "gradle"], exact_names: &["build.gradle", "settings.gradle"], grammar: GrammarFamily::CLike, is_rich_import: false, supports_rtl: false, tab_width: 4 },
@@ -101,4 +101,18 @@ pub fn detect_format(file_path: &str, sample: &[u8]) -> &'static FormatDef {
 
     // Default universal written text fallback
     &FORMAT_CATALOG[26]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detects_by_extension_exact_name_and_first_line() {
+        assert_eq!(detect_format("/tmp/run.PS1", b"").name, "Shell / Zsh / Bash");
+        assert_eq!(detect_format("menu.applescript", b"").name, "Shell / Zsh / Bash");
+        assert_eq!(detect_format("/x/Makefile", b"").grammar as u8, GrammarFamily::Data as u8);
+        assert_eq!(detect_format("tool", b"#!/usr/bin/env python3\n").name, "Python");
+        assert_eq!(detect_format("notes.unknown", b"").name, "Plain Text / Logs / Subtitles");
+    }
 }
